@@ -1,6 +1,6 @@
 # Hercules Resolve
 
-[![CI](https://github.com/M0NST3RKILL/hercules-resolve/actions/workflows/ci.yml/badge.svg)](https://github.com/M0NST3RKILL/hercules-resolve/actions/workflows/ci.yml)
+[![CI](https://github.com/M0NST3RKILL/hercules-dj-control-mp3-mk1-resolve/actions/workflows/ci.yml/badge.svg)](https://github.com/M0NST3RKILL/hercules-dj-control-mp3-mk1-resolve/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Swift 5.10+](https://img.shields.io/badge/Swift-5.10%2B-F05138.svg)](https://swift.org)
 [![macOS 13+](https://img.shields.io/badge/macOS-13%2B%20(Universal)-black.svg)](#requirements)
@@ -39,15 +39,15 @@ A lightweight, native Universal (`arm64` + `x86_64`) **Swift / SwiftUI** macOS a
 
 ### Option 1: Download the DMG (Recommended)
 
-Download `Hercules-Resolve-2.0.0-macOS-Universal.dmg` from [GitHub Releases](https://github.com/M0NST3RKILL/hercules-resolve/releases), drag **Hercules Resolve.app** into `/Applications`, and open it.
+Download `Hercules-Resolve-2.0.0-macOS-Universal.dmg` from [GitHub Releases](https://github.com/M0NST3RKILL/hercules-dj-control-mp3-mk1-resolve/releases), drag **Hercules Resolve.app** into `/Applications`, and open it.
 
 ### Option 2: Build from Source
 
 Requires Xcode or Swift 5.10+ Command Line Tools:
 
 ```bash
-git clone https://github.com/M0NST3RKILL/hercules-resolve.git
-cd hercules-resolve
+git clone https://github.com/M0NST3RKILL/hercules-dj-control-mp3-mk1-resolve.git
+cd hercules-dj-control-mp3-mk1-resolve
 ./packaging/build_app.sh --install
 ```
 

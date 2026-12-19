@@ -11,7 +11,7 @@ struct HerculesResolveApp: App {
     @State private var showLearnSheet = false
 
     static let appVersion = "2.0.0"
-    static let projectURL = URL(string: "https://github.com/M0NST3RKILL/hercules-resolve")!
+    static let projectURL = URL(string: "https://github.com/M0NST3RKILL/hercules-dj-control-mp3-mk1-resolve")!
 
     var body: some Scene {
         Window("Hercules Resolve", id: "main") {
