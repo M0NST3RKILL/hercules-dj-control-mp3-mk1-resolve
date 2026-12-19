@@ -1,18 +1,17 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-venv/
+# Swift / Xcode
+.build/
+.swiftpm/
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+
+# Build outputs
 dist/
-build/
-.pytest_cache/
-.ruff_cache/
+*.dmg
+*.app/
 
 # macOS
 .DS_Store
-*.dmg
-*.app/
 
 # Local user data
 profiles.json

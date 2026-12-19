@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build dist/Hercules Resolve.app (and optionally a .dmg or install to /Applications).
+# Build Universal (arm64 + x86_64) dist/Hercules Resolve.app (and optionally a .dmg or install to /Applications).
 # Usage:
 #   ./packaging/build_app.sh [--dmg] [--install]
 set -euo pipefail
@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="Hercules Resolve"
 DIST="$ROOT/dist"
 APP="$DIST/${APP_NAME}.app"
-VERSION="$(python3 -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("'"$ROOT"'/pyproject.toml").read_text())["project"]["version"])')"
+VERSION="2.0.0"
 
 MAKE_DMG=0
 INSTALL=0
@@ -20,37 +20,45 @@ for arg in "$@"; do
     esac
 done
 
-echo "Building ${APP_NAME}.app v${VERSION}..."
+echo "Building Universal ${APP_NAME}.app v${VERSION} (arm64 + x86_64)..."
+cd "$ROOT"
+swift build -c release --arch arm64 --arch x86_64
+
+BIN="$ROOT/.build/apple/Products/Release/HerculesResolve"
+if [ ! -x "$BIN" ]; then
+    BIN="$(swift build -c release --show-bin-path)/HerculesResolve"
+fi
+
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/pkg"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 cp "$ROOT/packaging/Info.plist" "$APP/Contents/Info.plist"
 cp "$ROOT/packaging/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
-cp "$ROOT/packaging/launcher.sh" "$APP/Contents/MacOS/HerculesResolve"
+cp "$BIN" "$APP/Contents/MacOS/HerculesResolve"
 chmod +x "$APP/Contents/MacOS/HerculesResolve"
-printf '%s\n' "$VERSION" > "$APP/Contents/Resources/VERSION"
 
-# Bundle the clean Python package so the launcher can pip-install it on first run.
-cp "$ROOT/pyproject.toml" "$ROOT/README.md" "$ROOT/LICENSE" "$APP/Contents/Resources/pkg/"
-cp -R "$ROOT/src" "$APP/Contents/Resources/pkg/src"
-find "$APP/Contents/Resources/pkg" -name "__pycache__" -prune -exec rm -rf {} +
-find "$APP/Contents/Resources/pkg" -name ".DS_Store" -delete
+# Bundle resources directly into Contents/Resources so Bundle.main finds them cleanly
+cp "$ROOT/Sources/HerculesResolve/Resources/controller.jpg" "$APP/Contents/Resources/"
+cp "$ROOT/Sources/HerculesResolve/Resources/icon.png" "$APP/Contents/Resources/"
+cp "$ROOT/Sources/HerculesResolve/Resources/profiles.default.json" "$APP/Contents/Resources/"
+cp -R "$ROOT/Sources/HerculesResolve/Resources/scripts" "$APP/Contents/Resources/scripts"
 
 if command -v codesign >/dev/null 2>&1; then
     codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
 fi
 
-echo "Built: $APP"
+echo "Built: $APP ($(du -sh "$APP" | awk '{print $1}'))"
+file "$APP/Contents/MacOS/HerculesResolve"
 
 if [ "$MAKE_DMG" -eq 1 ]; then
-    DMG="$DIST/Hercules-Resolve-${VERSION}-macOS.dmg"
+    DMG="$DIST/Hercules-Resolve-${VERSION}-macOS-Universal.dmg"
     STAGE="$(mktemp -d)"
     trap 'rm -rf "$STAGE"' EXIT
     cp -R "$APP" "$STAGE/"
     ln -s /Applications "$STAGE/Applications"
     rm -f "$DMG"
     hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
-    echo "Built DMG: $DMG"
+    echo "Built DMG: $DMG ($(du -sh "$DMG" | awk '{print $1}'))"
 fi
 
 if [ "$INSTALL" -eq 1 ]; then
