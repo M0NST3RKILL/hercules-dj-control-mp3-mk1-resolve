@@ -1,0 +1,1086 @@
+{
+  "schema_version": 1,
+  "active_profile": "Resolve Edit + Fairlight",
+  "device": {
+    "name": "Hercules DJ Control MP3",
+    "vendor_id": "0x06F8",
+    "product_id": "0xD001",
+    "input_report_id": "0x01",
+    "led_report_id": "0x01",
+    "min_packet_len": 18,
+    "poll_interval_ms": 2,
+    "tap_delay_ms": 15,
+    "grab_other_interfaces": true
+  },
+  "midi": {
+    "virtual_port_name": "Hercules Resolve MCU",
+    "use_iac": true,
+    "bank_size": 2,
+    "total_channels": 8,
+    "fader_touch_note_base": 104,
+    "fader_release_ms": 150,
+    "feedback_port_name": "Hercules Resolve MCU In",
+    "auto_detect_tracks": true
+  },
+  "learn": {
+    "button_range": [
+      1,
+      5
+    ],
+    "analog_range": [
+      5,
+      20
+    ],
+    "ambiguous_bytes": [
+      5
+    ],
+    "min_changes": 6
+  },
+  "controls": {
+    "play_a": {
+      "label": "Play A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 1,
+      "mask": "0x80"
+    },
+    "cue_a": {
+      "label": "Cue A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 2,
+      "mask": "0x01"
+    },
+    "prev_a": {
+      "label": "Track ◀ A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 2,
+      "mask": "0x04"
+    },
+    "next_a": {
+      "label": "Track ▶ A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 2,
+      "mask": "0x08"
+    },
+    "sync_a": {
+      "label": "Auto-Beat A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 2,
+      "mask": "0x02"
+    },
+    "pitch_down_a": {
+      "label": "Pitch Bend − A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 3,
+      "mask": "0x08"
+    },
+    "pitch_up_a": {
+      "label": "Pitch Bend + A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 3,
+      "mask": "0x04"
+    },
+    "beatlock_a": {
+      "label": "Beat Lock A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 3,
+      "mask": "0x20"
+    },
+    "monitor_a": {
+      "label": "Headphone Cue A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 3,
+      "mask": "0x10"
+    },
+    "load_a": {
+      "label": "Load A (joystick btn)",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 4,
+      "mask": "0x04"
+    },
+    "source_a": {
+      "label": "Source A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 4,
+      "mask": "0x10"
+    },
+    "layer_a": {
+      "label": "Layer Select A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 1,
+      "mask": "0x40"
+    },
+    "fx1_a": {
+      "label": "Pad 1 A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 2,
+      "mask": "0x40"
+    },
+    "fx2_a": {
+      "label": "Pad 2 A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 2,
+      "mask": "0x20"
+    },
+    "fx3_a": {
+      "label": "Pad 3 A",
+      "group": "Deck A",
+      "type": "button",
+      "byte": 2,
+      "mask": "0x10"
+    },
+    "play_b": {
+      "label": "Play B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 1,
+      "mask": "0x02"
+    },
+    "cue_b": {
+      "label": "Cue B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 1,
+      "mask": "0x04"
+    },
+    "prev_b": {
+      "label": "Track ◀ B / Load A",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 1,
+      "mask": "0x10"
+    },
+    "next_b": {
+      "label": "Track ▶ B / Load B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 1,
+      "mask": "0x20"
+    },
+    "sync_b": {
+      "label": "Auto-Beat B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 1,
+      "mask": "0x08"
+    },
+    "pitch_down_b": {
+      "label": "Pitch Bend − B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 3,
+      "mask": "0x80"
+    },
+    "pitch_up_b": {
+      "label": "Pitch Bend + B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 3,
+      "mask": "0x40"
+    },
+    "beatlock_b": {
+      "label": "Beat Lock B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 4,
+      "mask": "0x02"
+    },
+    "monitor_b": {
+      "label": "Headphone Cue B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 4,
+      "mask": "0x01"
+    },
+    "load_b": {
+      "label": "Load B (joystick btn)",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 4,
+      "mask": "0x08"
+    },
+    "source_b": {
+      "label": "Source B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 4,
+      "mask": "0x20"
+    },
+    "layer_b": {
+      "label": "Layer Select B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 1,
+      "mask": "0x01"
+    },
+    "fx1_b": {
+      "label": "Pad 1 B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 2,
+      "mask": "0x80"
+    },
+    "fx2_b": {
+      "label": "Pad 2 B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 3,
+      "mask": "0x01"
+    },
+    "fx3_b": {
+      "label": "Pad 3 B",
+      "group": "Deck B",
+      "type": "button",
+      "byte": 3,
+      "mask": "0x02"
+    },
+    "vol_a": {
+      "label": "Volume A",
+      "group": "Mixer",
+      "type": "fader",
+      "byte": 12,
+      "mask": "0xFF"
+    },
+    "vol_b": {
+      "label": "Volume B",
+      "group": "Mixer",
+      "type": "fader",
+      "byte": 13,
+      "mask": "0xFF"
+    },
+    "crossfader": {
+      "label": "Crossfader",
+      "group": "Mixer",
+      "type": "fader",
+      "byte": 11,
+      "mask": "0xFF"
+    },
+    "eq_low_a": {
+      "label": "EQ Low A",
+      "group": "Mixer",
+      "type": "fader",
+      "byte": 8,
+      "mask": "0xFF"
+    },
+    "eq_mid_a": {
+      "label": "EQ Mid A",
+      "group": "Mixer",
+      "type": "fader",
+      "byte": 9,
+      "mask": "0xFF"
+    },
+    "eq_high_a": {
+      "label": "EQ High A",
+      "group": "Mixer",
+      "type": "fader",
+      "byte": 10,
+      "mask": "0xFF"
+    },
+    "eq_low_b": {
+      "label": "EQ Low B",
+      "group": "Mixer",
+      "type": "fader",
+      "byte": 5,
+      "mask": "0xFF"
+    },
+    "eq_mid_b": {
+      "label": "EQ Mid B",
+      "group": "Mixer",
+      "type": "fader",
+      "byte": 6,
+      "mask": "0xFF"
+    },
+    "eq_high_b": {
+      "label": "EQ High B",
+      "group": "Mixer",
+      "type": "fader",
+      "byte": 7,
+      "mask": "0xFF"
+    },
+    "joystick_x": {
+      "label": "Joystick X (unverified)",
+      "group": "Mixer",
+      "type": "fader",
+      "byte": 19,
+      "mask": "0xFF"
+    },
+    "joystick_y": {
+      "label": "Joystick Y (unverified)",
+      "group": "Mixer",
+      "type": "fader",
+      "byte": 20,
+      "mask": "0xFF"
+    },
+    "jog_a": {
+      "label": "Jog Wheel A",
+      "group": "Deck A",
+      "type": "encoder",
+      "byte": 16,
+      "mask": "0xFF",
+      "wrap": 256
+    },
+    "jog_b": {
+      "label": "Jog Wheel B",
+      "group": "Deck B",
+      "type": "encoder",
+      "byte": 17,
+      "mask": "0xFF",
+      "wrap": 256
+    },
+    "rate_a": {
+      "label": "Tempo Encoder A",
+      "group": "Deck A",
+      "type": "encoder",
+      "byte": 14,
+      "mask": "0xFF",
+      "wrap": 256
+    },
+    "rate_b": {
+      "label": "Tempo Encoder B",
+      "group": "Deck B",
+      "type": "encoder",
+      "byte": 15,
+      "mask": "0xFF",
+      "wrap": 256
+    }
+  },
+  "leds": {
+    "play_a": {
+      "label": "Play A",
+      "byte": 2,
+      "mask": "0x02"
+    },
+    "play_b": {
+      "label": "Play B",
+      "byte": 2,
+      "mask": "0x01"
+    },
+    "cue_a": {
+      "label": "Cue A",
+      "byte": 1,
+      "mask": "0x08"
+    },
+    "cue_b": {
+      "label": "Cue B",
+      "byte": 0,
+      "mask": "0x20"
+    },
+    "beatlock_a": {
+      "label": "Beat Lock A",
+      "byte": 0,
+      "mask": "0x01"
+    },
+    "beatlock_b": {
+      "label": "Beat Lock B",
+      "byte": 0,
+      "mask": "0x02"
+    },
+    "beat_a": {
+      "label": "Auto-Beat A",
+      "byte": 1,
+      "mask": "0x10"
+    },
+    "beat_b": {
+      "label": "Auto-Beat B",
+      "byte": 1,
+      "mask": "0x20"
+    },
+    "fx_a": {
+      "label": "FX / Load A",
+      "byte": 0,
+      "mask": "0x04"
+    },
+    "fx_b": {
+      "label": "FX / Load B",
+      "byte": 0,
+      "mask": "0x08"
+    },
+    "hotcue_a": {
+      "label": "Hotcue A",
+      "byte": 0,
+      "mask": "0x80"
+    },
+    "hotcue_b": {
+      "label": "Hotcue B",
+      "byte": 0,
+      "mask": "0x10"
+    },
+    "loop_a": {
+      "label": "Loop A",
+      "byte": 1,
+      "mask": "0x40"
+    },
+    "loop_b": {
+      "label": "Loop B",
+      "byte": 1,
+      "mask": "0x80"
+    },
+    "pfl_a": {
+      "label": "Headphone Cue A",
+      "byte": 1,
+      "mask": "0x02"
+    },
+    "pfl_b": {
+      "label": "Headphone Cue B",
+      "byte": 1,
+      "mask": "0x04"
+    }
+  },
+  "profiles": {
+    "Resolve Edit + Fairlight": {
+      "default_layer": "Edit",
+      "layer_order": [
+        "Edit",
+        "Cut / Speed",
+        "Fairlight Audio",
+        "Speed Editor"
+      ],
+      "global": {
+        "prev_a": {
+          "type": "bank",
+          "direction": -1
+        },
+        "next_a": {
+          "type": "bank",
+          "direction": 1
+        },
+        "layer_a": {
+          "type": "layer",
+          "mode": "next"
+        },
+        "layer_b": {
+          "type": "layer",
+          "mode": "prev"
+        },
+        "pitch_down_a": {
+          "type": "modifier",
+          "name": "TRIM"
+        },
+        "pitch_up_a": {
+          "type": "modifier",
+          "name": "JUMP"
+        },
+        "prev_b": {
+          "type": "bank",
+          "direction": -1
+        },
+        "next_b": {
+          "type": "bank",
+          "direction": 1
+        },
+        "monitor_a": {
+          "type": "mcu_button",
+          "kind": "solo",
+          "slot": 0,
+          "title": "Solo A",
+          "log": "Solo strip slot 1"
+        },
+        "monitor_b": {
+          "type": "mcu_button",
+          "kind": "solo",
+          "slot": 1,
+          "title": "Solo B",
+          "log": "Solo strip slot 2"
+        },
+        "pitch_down_b": {
+          "type": "modifier",
+          "name": "PAGE"
+        }
+      },
+      "layers": {
+        "Edit": {
+          "bindings": {
+            "jog_a": {
+              "type": "jog_scroll",
+              "forward": "right",
+              "backward": "left",
+              "modifiers": [],
+              "ticks_per_step": 1,
+              "max_repeat": 8,
+              "fast_threshold": 4,
+              "fast_modifiers": [
+                "shift"
+              ]
+            },
+            "jog_b": {
+              "type": "jog_scroll",
+              "forward": "right",
+              "backward": "left",
+              "modifiers": [
+                "shift"
+              ],
+              "ticks_per_step": 1,
+              "max_repeat": 4
+            },
+            "vol_a": {
+              "type": "mcu_fader",
+              "slot": 0
+            },
+            "vol_b": {
+              "type": "mcu_fader",
+              "slot": 1
+            },
+            "beatlock_a": {
+              "type": "key",
+              "modifiers": [
+                "cmd"
+              ],
+              "key": "z",
+              "log": "Undo (Cmd + Z)"
+            },
+            "beatlock_b": {
+              "type": "key",
+              "modifiers": [
+                "cmd",
+                "shift"
+              ],
+              "key": "z",
+              "log": "Redo (Cmd + Shift + Z)"
+            },
+            "sync_b": {
+              "type": "key",
+              "modifiers": [
+                "shift"
+              ],
+              "key": "[",
+              "log": "Ripple Delete Left (Shift + [)",
+              "title": "Ripple ◀"
+            },
+            "sync_a": {
+              "type": "key",
+              "modifiers": [
+                "shift"
+              ],
+              "key": "]",
+              "log": "Ripple Delete Right (Shift + ])",
+              "title": "Ripple ▶"
+            },
+            "load_a": {
+              "type": "key",
+              "modifiers": [
+                "cmd"
+              ],
+              "key": "b",
+              "log": "Split Clip (Deck A)"
+            },
+            "load_b": {
+              "type": "key",
+              "modifiers": [
+                "cmd"
+              ],
+              "key": "b",
+              "log": "Split Clip (Deck B)"
+            },
+            "play_a": {
+              "type": "key",
+              "key": "space",
+              "play_state": "toggle",
+              "log": "Play / Pause"
+            },
+            "play_b": {
+              "type": "key",
+              "key": "space",
+              "play_state": "toggle",
+              "log": "Play / Pause"
+            },
+            "cue_a": {
+              "type": "key",
+              "key": "home",
+              "play_state": "stop",
+              "log": "Cue (Stop & Return Home)"
+            },
+            "cue_b": {
+              "type": "key",
+              "key": "home",
+              "play_state": "stop",
+              "log": "Cue (Stop & Return Home)"
+            },
+            "crossfader": {
+              "type": "fader_steps",
+              "up_key": "=",
+              "up_modifiers": [
+                "cmd"
+              ],
+              "down_key": "-",
+              "down_modifiers": [
+                "cmd"
+              ],
+              "units_per_step": 12,
+              "fit_at_min": true,
+              "title": "Zoom"
+            },
+            "rate_a": {
+              "type": "clip_zoom",
+              "factor_pct": 2,
+              "title": "Zoom",
+              "smooth": 35
+            },
+            "eq_high_a": {
+              "type": "clip_prop",
+              "prop": "Pan",
+              "min": -1000,
+              "max": 1000,
+              "title": "Pan",
+              "pickup": true,
+              "smooth": 35
+            },
+            "eq_mid_a": {
+              "type": "clip_prop",
+              "prop": "Tilt",
+              "min": -1000,
+              "max": 1000,
+              "title": "Tilt",
+              "pickup": true,
+              "smooth": 35
+            },
+            "eq_low_a": {
+              "type": "clip_prop",
+              "prop": "RotationAngle",
+              "min": -180,
+              "max": 180,
+              "title": "Rotate",
+              "pickup": true,
+              "smooth": 35
+            },
+            "rate_b": {
+              "type": "clip_zoom",
+              "factor_pct": 2,
+              "title": "Zoom",
+              "smooth": 35
+            },
+            "eq_high_b": {
+              "type": "clip_prop",
+              "prop": "Pan",
+              "min": -1000,
+              "max": 1000,
+              "title": "Pan",
+              "pickup": true,
+              "smooth": 35
+            },
+            "eq_mid_b": {
+              "type": "clip_prop",
+              "prop": "Tilt",
+              "min": -1000,
+              "max": 1000,
+              "title": "Tilt",
+              "pickup": true,
+              "smooth": 35
+            },
+            "eq_low_b": {
+              "type": "clip_prop",
+              "prop": "RotationAngle",
+              "min": -180,
+              "max": 180,
+              "title": "Rotate",
+              "pickup": true,
+              "smooth": 35
+            }
+          },
+          "modifiers": {
+            "TRIM": {
+              "jog_a": {
+                "type": "jog_scroll",
+                "forward": ".",
+                "backward": ",",
+                "modifiers": [],
+                "ticks_per_step": 1,
+                "max_repeat": 8,
+                "fast_threshold": 4,
+                "fast_modifiers": [
+                  "shift"
+                ]
+              }
+            },
+            "JUMP": {
+              "jog_a": {
+                "type": "jog_scroll",
+                "forward": "down",
+                "backward": "up",
+                "modifiers": [],
+                "ticks_per_step": 3,
+                "max_repeat": 2
+              },
+              "jog_b": {
+                "type": "jog_scroll",
+                "forward": "down",
+                "backward": "up",
+                "modifiers": [],
+                "ticks_per_step": 3,
+                "max_repeat": 2
+              }
+            },
+            "PAGE": {
+              "fx1_a": {
+                "type": "key",
+                "modifiers": [
+                  "shift"
+                ],
+                "key": "2",
+                "title": "Media page",
+                "log": "Go to Media page"
+              },
+              "fx2_a": {
+                "type": "key",
+                "modifiers": [
+                  "shift"
+                ],
+                "key": "3",
+                "title": "Cut page",
+                "log": "Go to Cut page"
+              },
+              "fx3_a": {
+                "type": "key",
+                "modifiers": [
+                  "shift"
+                ],
+                "key": "4",
+                "title": "Edit page",
+                "log": "Go to Edit page"
+              },
+              "fx1_b": {
+                "type": "key",
+                "modifiers": [
+                  "shift"
+                ],
+                "key": "5",
+                "title": "Fusion page",
+                "log": "Go to Fusion page"
+              },
+              "fx2_b": {
+                "type": "key",
+                "modifiers": [
+                  "shift"
+                ],
+                "key": "6",
+                "title": "Color page",
+                "log": "Go to Color page"
+              },
+              "fx3_b": {
+                "type": "key",
+                "modifiers": [
+                  "shift"
+                ],
+                "key": "7",
+                "title": "Fairlight page",
+                "log": "Go to Fairlight page"
+              }
+            }
+          }
+        },
+        "Cut / Speed": {
+          "inherits": "Edit",
+          "bindings": {
+            "fx1_a": {
+              "type": "key",
+              "key": "i",
+              "log": "Mark In"
+            },
+            "fx2_a": {
+              "type": "key",
+              "key": "o",
+              "log": "Mark Out"
+            },
+            "fx3_a": {
+              "type": "key",
+              "modifiers": [
+                "alt"
+              ],
+              "key": "x",
+              "log": "Clear In/Out"
+            },
+            "source_a": {
+              "type": "key",
+              "key": "m",
+              "log": "Add Marker"
+            },
+            "fx1_b": {
+              "type": "key",
+              "key": "j",
+              "log": "Reverse / Slower (J)"
+            },
+            "fx2_b": {
+              "type": "key",
+              "key": "k",
+              "log": "Stop (K)"
+            },
+            "fx3_b": {
+              "type": "key",
+              "key": "l",
+              "log": "Forward / Faster (L)"
+            }
+          },
+          "modifiers": {}
+        },
+        "Fairlight Audio": {
+          "inherits": "Edit",
+          "bindings": {
+            "fx1_a": {
+              "type": "mcu_button",
+              "kind": "mute",
+              "slot": 0,
+              "log": "Mute strip slot 1"
+            },
+            "fx2_a": {
+              "type": "mcu_button",
+              "kind": "solo",
+              "slot": 0,
+              "log": "Solo strip slot 1"
+            },
+            "fx3_a": {
+              "type": "mcu_button",
+              "kind": "select",
+              "slot": 0
+            },
+            "fx1_b": {
+              "type": "mcu_button",
+              "kind": "mute",
+              "slot": 1,
+              "log": "Mute strip slot 2"
+            },
+            "fx2_b": {
+              "type": "mcu_button",
+              "kind": "solo",
+              "slot": 1,
+              "log": "Solo strip slot 2"
+            },
+            "fx3_b": {
+              "type": "mcu_button",
+              "kind": "select",
+              "slot": 1
+            },
+            "rate_a": {
+              "type": "mcu_vpot",
+              "slot": 0
+            },
+            "rate_b": {
+              "type": "mcu_vpot",
+              "slot": 1
+            }
+          },
+          "modifiers": {}
+        },
+        "Speed Editor": {
+          "inherits": "Edit",
+          "bindings": {
+            "fx1_a": {
+              "type": "key",
+              "key": "f9",
+              "title": "Insert",
+              "log": "Insert"
+            },
+            "fx2_a": {
+              "type": "key",
+              "key": "f10",
+              "title": "Overwrite",
+              "log": "Overwrite"
+            },
+            "fx3_a": {
+              "type": "key",
+              "key": "f11",
+              "title": "Replace",
+              "log": "Replace"
+            },
+            "fx1_b": {
+              "type": "key",
+              "key": "i",
+              "title": "Mark in",
+              "log": "Mark In"
+            },
+            "fx2_b": {
+              "type": "key",
+              "key": "o",
+              "title": "Mark out",
+              "log": "Mark Out"
+            },
+            "fx3_b": {
+              "type": "key",
+              "key": "q",
+              "title": "Source / Timeline",
+              "log": "Source / Timeline"
+            },
+            "pitch_up_b": {
+              "type": "key",
+              "key": "f",
+              "title": "Match frame",
+              "log": "Match frame"
+            },
+            "jog_b": {
+              "type": "jog_shuttle",
+              "forward": "l",
+              "backward": "j",
+              "stop": "k",
+              "ticks_per_level": 2,
+              "max_level": 3,
+              "idle_ms": 350,
+              "title": "Shuttle"
+            }
+          },
+          "modifiers": {}
+        }
+      },
+      "led_rules": [
+        {
+          "led": "play_a",
+          "when": {
+            "state": "is_playing"
+          },
+          "blink": true,
+          "blink_ms": 400
+        },
+        {
+          "led": "play_b",
+          "when": {
+            "state": "is_playing"
+          },
+          "blink": true,
+          "blink_ms": 400
+        },
+        {
+          "led": "cue_a",
+          "when": {
+            "control": "cue_a"
+          }
+        },
+        {
+          "led": "cue_a",
+          "when": {
+            "not": {
+              "state": "is_playing"
+            }
+          },
+          "blink": true,
+          "blink_ms": 400
+        },
+        {
+          "led": "cue_b",
+          "when": {
+            "control": "cue_b"
+          }
+        },
+        {
+          "led": "cue_b",
+          "when": {
+            "not": {
+              "state": "is_playing"
+            }
+          },
+          "blink": true,
+          "blink_ms": 400
+        },
+        {
+          "led": "beatlock_a",
+          "when": {
+            "control": "beatlock_a"
+          }
+        },
+        {
+          "led": "beatlock_b",
+          "when": {
+            "control": "beatlock_b"
+          }
+        },
+        {
+          "led": "beat_a",
+          "when": {
+            "control": "sync_a"
+          }
+        },
+        {
+          "led": "beat_b",
+          "when": {
+            "control": "sync_b"
+          }
+        },
+        {
+          "led": "fx_a",
+          "when": {
+            "control": "load_a"
+          }
+        },
+        {
+          "led": "fx_b",
+          "when": {
+            "control": "load_b"
+          }
+        },
+        {
+          "led": "fx_a",
+          "when": {
+            "control": "load_a"
+          }
+        },
+        {
+          "led": "hotcue_b",
+          "when": {
+            "modifier": "TRIM"
+          }
+        },
+        {
+          "led": "loop_b",
+          "when": {
+            "modifier": "JUMP"
+          }
+        },
+        {
+          "led": "pfl_a",
+          "when": {
+            "solo": 0
+          }
+        },
+        {
+          "led": "pfl_b",
+          "when": {
+            "solo": 1
+          }
+        },
+        {
+          "led": "loop_a",
+          "when": {
+            "any": [
+              {
+                "layer": "Edit"
+              },
+              {
+                "layer": "Speed Editor"
+              }
+            ]
+          }
+        },
+        {
+          "led": "hotcue_a",
+          "when": {
+            "any": [
+              {
+                "layer": "Cut / Speed"
+              },
+              {
+                "layer": "Speed Editor"
+              }
+            ]
+          }
+        }
+      ],
+      "auto_layer_by_page": false,
+      "page_layers": {
+        "edit": "Edit",
+        "cut": "Cut / Speed",
+        "fairlight": "Fairlight Audio"
+      }
+    }
+  },
+  "defaults_version": 4,
+  "defaults_merged": 4
+}
