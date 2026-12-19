@@ -205,16 +205,17 @@ struct ControllerCanvasView: View {
                                 return st.label
                             }()
                             Text(pillText)
-                                .font(.system(size: item.shape == .jog ? 12 : 10, weight: .semibold))
+                                .font(.system(size: item.shape == .jog ? 12 : 9.5, weight: .semibold))
                                 .multilineTextAlignment(.center)
-                                .lineLimit(3)
-                                .foregroundColor(st.kind == .own ? .white : Color(white: 0.72))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 3)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: true, vertical: true)
+                                .foregroundColor(st.kind == .own ? .white : Color(white: 0.78))
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 2.5)
                                 .background(
                                     RoundedRectangle(cornerRadius: 5, style: .continuous)
                                         .fill(Color(red: 0.055, green: 0.063, blue: 0.078)
-                                            .opacity(st.kind == .own ? 0.90 : 0.65))
+                                            .opacity(st.kind == .own ? 0.90 : 0.72))
                                 )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 5, style: .continuous)

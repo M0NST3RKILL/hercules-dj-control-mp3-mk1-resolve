@@ -175,6 +175,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var engine: ControllerEngine?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let args = CommandLine.arguments
+        if let idx = args.firstIndex(of: "--capture-screenshots"), idx + 1 < args.count {
+            let outPath = args[idx + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                if let eng = self.engine {
+                    ScreenshotCapturer.capture(to: outPath, engine: eng)
+                    eng.stop()
+                }
+                NSApp.terminate(nil)
+            }
+            return
+        }
         NSApp.setActivationPolicy(.regular)
         if let url = AppResources.url(forResource: "icon", withExtension: "png"),
            let img = NSImage(contentsOf: url) {

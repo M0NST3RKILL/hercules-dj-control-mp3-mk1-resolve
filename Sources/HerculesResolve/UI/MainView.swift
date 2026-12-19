@@ -13,6 +13,8 @@ struct MainView: View {
     @ObservedObject var engine: ControllerEngine
     @Binding var activeSection: MainSection
     @Binding var showLearnSheet: Bool
+    var initialSelectedControlId: String? = nil
+    var initialAdvancedTab: AdvancedToolsView.SubTab = .inspector
 
     @State private var editScope = ""
     @State private var editModifier: String? = nil
@@ -41,7 +43,11 @@ struct MainView: View {
                 case .mappings:
                     MappingsView(engine: engine, scope: $editScope, modifier: $editModifier)
                 case .advanced:
-                    AdvancedToolsView(engine: engine, onOpenLearn: { showLearnSheet = true })
+                    AdvancedToolsView(
+                        engine: engine,
+                        initialTab: initialAdvancedTab,
+                        onOpenLearn: { showLearnSheet = true }
+                    )
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -56,6 +62,9 @@ struct MainView: View {
             LearnSheet(engine: engine)
         }
         .onAppear {
+            if selectedControlId == nil, let initial = initialSelectedControlId {
+                selectedControlId = initial
+            }
             if editScope.isEmpty {
                 editScope = engine.activeLayer.isEmpty
                     ? (profile.orderedLayerNames.first ?? kGlobalScope)

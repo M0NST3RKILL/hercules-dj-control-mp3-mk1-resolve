@@ -1,29 +1,51 @@
+<div align="center">
+
 # Hercules Resolve
 
+**Turn a vintage Hercules DJ Control MP3 (Mk1) into a native, multi-layer control surface for DaVinci Resolve on macOS. Jog wheels, Speed Editor shuttle, Fairlight MCU faders, clip knobs, and 16-LED hardware feedback.**
+
 [![CI](https://github.com/M0NST3RKILL/hercules-dj-control-mp3-mk1-resolve/actions/workflows/ci.yml/badge.svg)](https://github.com/M0NST3RKILL/hercules-dj-control-mp3-mk1-resolve/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![macOS 13+](https://img.shields.io/badge/macOS-13%2B%20(Universal)-555)](#requirements)
 [![Swift 5.10+](https://img.shields.io/badge/Swift-5.10%2B-F05138.svg)](https://swift.org)
-[![macOS 13+](https://img.shields.io/badge/macOS-13%2B%20(Universal)-black.svg)](#requirements)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-buy%20me%20a%20coffee-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/kukukhgun)
 
-A lightweight, native Universal (`arm64` + `x86_64`) **Swift / SwiftUI** macOS app that turns a vintage **Hercules DJ Control MP3 (Mk1)** (`USB VID 0x06F8`, `PID 0xD001`) into a customizable, multi-layer control surface for **DaVinci Resolve** — with jog wheels, Speed Editor-style shuttle, Fairlight Mackie Control (MCU) faders, clip transform knobs, and full 16-LED hardware feedback.
+</div>
 
-**Zero runtime setup** — no Python environment, no pip installs, instant launch, and runs quietly in your macOS menu bar while you edit.
+A lightweight, native Universal (`arm64` + `x86_64`) **Swift / SwiftUI** macOS app for the original 2005 **Hercules DJ Control MP3 (Mk1)** (`USB VID 0x06F8`, `PID 0xD001`). Zero runtime setup — no Python environment, no pip installs, instant launch, event-driven `IOKit` + `CoreMIDI` + `CoreGraphics` I/O on a dedicated real-time queue, and a menu-bar mode so you can close the window and keep editing.
 
 ---
 
-## Features
+## Screenshots
 
-- **Native macOS Studio Interface**: Clean, Blackmagic-inspired dark studio UI built with SwiftUI, featuring a live interactive controller canvas, drag-and-drop Action Library, and a dedicated **Menu Bar Extra** so you can close the window and keep editing.
-- **Event-Driven Native I/O**:
-  - **`IOKit` (`IOHIDManager`)** for zero-polling USB HID input, automatic plug/unplug detection, auxiliary mouse-interface seizing, and rate-limited 16-LED hardware output.
-  - **`CoreMIDI`** for native virtual MIDI ports (`Hercules Resolve MCU` / `Hercules Resolve MCU In`) and optional IAC Driver support.
-  - **`CoreGraphics` (`CGEvent`)** for low-latency keyboard shortcuts with Accessibility permission attached directly to `Hercules Resolve.app`.
-- **Multi-Layer & Modifier System**: Switch between layers (`Edit`, `Cut / Speed`, `Fairlight Audio`, `Speed Editor`, or your own custom layers) with inheritance and hold-modifiers (`TRIM`, `JUMP`).
-- **Jog & Shuttle Wheels**: Frame-accurate scrubbing, fast-spin Shift acceleration, edit-point jumping, clip nudging, and Speed Editor-style J/K/L shuttle.
-- **Fairlight Mixer Integration (Mackie Control / MCU)**: 14-bit faders with touch automation, V-Pots, Mute/Solo/Rec/Select strip buttons, track banking, and two-way Play/Stop/Solo LED feedback.
-- **Optional Resolve Studio Scripting**: Map knobs to Clip Pan, Tilt, Rotation, Opacity, and endless Zoom, plus auto-detect timeline audio track count and auto-switch layers by Resolve page.
-- **Built-In Hardware Tools**: Live HID Byte Inspector, 16-LED Matrix tester & feedback rule editor, Activity Log, and interactive **Learn / Map Control** capture sheet.
-- **Safe, Portable Configs**: 100% compatible with `profiles.json`, with atomic saves, automatic backups, corrupt-file recovery, and native Import/Export.
+![Hercules Resolve controller view showing the Hercules DJ Control MP3 with live LEDs, bound control pills, right-hand action inspector, and searchable drag-and-drop Action Library](docs/images/controller-view.jpg)
+
+*The interactive controller canvas. Click any button, knob, fader, or jog wheel to edit it in the right-hand inspector — or drag presets straight from the Action Library onto the unit. Physical LEDs are mirrored live on the photo.*
+
+### Mappings & hardware tools
+
+<table>
+<tr>
+<td width="33%"><img src="docs/images/mappings-view.jpg" alt="Full mapping table with layer inheritance, search filter, and layer management"><br><sub><b>Mappings.</b> Every control in one filterable table with layer inheritance (<code>↳</code>), modifier overlays, and Add/Delete Layer controls.</sub></td>
+<td width="33%"><img src="docs/images/byte-inspector.jpg" alt="Live HID Byte Inspector displaying hex and binary values for raw input report bytes"><br><sub><b>Byte Inspector.</b> Live raw USB HID input report (hex &amp; binary) with amber change-flash and one-click Learn / Map Control.</sub></td>
+<td width="33%"><img src="docs/images/led-matrix.jpg" alt="16-LED Matrix tester and feedback rule editor"><br><sub><b>LED Matrix.</b> Manual 3×8 LED bit tester plus conditional feedback rules (layer, modifier, play state, solo, blinking).</sub></td>
+</tr>
+</table>
+
+---
+
+## What you get
+
+| Feature | What it does |
+| --- | --- |
+| **Native macOS Engine** | Event-driven `IOKit` (`IOHIDManager`) USB HID input, native `CoreMIDI` virtual ports, and `CoreGraphics` (`CGEvent`) shortcuts running on dedicated `.userInteractive` background queues — ~0% CPU when idle |
+| **Multi-Layer & Modifiers** | Four ready-to-use layers (`Edit`, `Cut / Speed`, `Fairlight Audio`, `Speed Editor`) with inheritance and hold-modifiers (`TRIM`, `JUMP`, `PAGE`), plus unlimited custom layers |
+| **Jog & Shuttle Wheels** | Frame-accurate scrubbing, fast-spin Shift acceleration, edit-point jumping, clip nudging, and Speed Editor-style J/K/L shuttle with idle auto-stop |
+| **Fairlight MCU Mixer** | Virtual MIDI ports (`Hercules Resolve MCU` / `Hercules Resolve MCU In`) and optional IAC Driver support for 14-bit faders with touch automation, V-Pots, Mute/Solo/Rec/Select strip buttons, track banking, and two-way Play/Stop/Solo LED feedback |
+| **Clip Transform Knobs** | Map knobs to Clip Pan, Tilt, Rotation, Opacity, and endless Zoom with soft-takeover pickup & smoothing (DaVinci Resolve Studio) |
+| **Auto Track & Page Sync** | Automatically detects timeline audio track count and switches controller layers when you switch Resolve pages (DaVinci Resolve Studio) |
+| **Menu Bar Mode** | Close the main window and keep Hercules Resolve running quietly in your macOS menu bar with quick layer switching and pause toggle |
+| **Portable Configs** | Atomic `profiles.json` saves with automatic backups, corrupt-file recovery, and native Import/Export |
 
 ---
 

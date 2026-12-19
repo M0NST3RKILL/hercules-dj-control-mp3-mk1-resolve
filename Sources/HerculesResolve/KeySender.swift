@@ -3,8 +3,11 @@ import CoreGraphics
 import Foundation
 
 /// Native macOS keyboard event sender using CGEvent (no Python / pynput).
+/// Dispatches key taps on a dedicated `.userInteractive` serial queue so `tap_delay_ms`
+/// never stalls HID packet processing, jog wheels, or SwiftUI rendering.
 final class KeySender {
     private let source = CGEventSource(stateID: .hidSystemState)
+    private let queue = DispatchQueue(label: "io.github.m0nst3rkill.hercules-resolve.keys", qos: .userInteractive)
 
     // macOS virtual key codes (US ANSI layout)
     private static let keyCodes: [String: CGKeyCode] = [
@@ -63,30 +66,38 @@ final class KeySender {
         let modFlags = flags(for: modifiers)
         let delayUs = useconds_t(max(0, delayMs) * 1000)
 
-        guard let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true),
-              let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) else {
-            return
-        }
-        down.flags = modFlags
-        up.flags = modFlags
+        queue.async { [source] in
+            guard let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true),
+                  let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) else {
+                return
+            }
+            down.flags = modFlags
+            up.flags = modFlags
 
-        down.post(tap: .cghidEventTap)
-        if delayUs > 0 { usleep(delayUs) }
-        up.post(tap: .cghidEventTap)
-        if delayUs > 0 { usleep(delayUs) }
+            down.post(tap: .cghidEventTap)
+            if delayUs > 0 { usleep(delayUs) }
+            up.post(tap: .cghidEventTap)
+            if delayUs > 0 { usleep(delayUs) }
+        }
     }
 
     func keyDown(modifiers: [String], key: String) {
         guard let code = keyCode(for: key) else { return }
-        guard let ev = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true) else { return }
-        ev.flags = flags(for: modifiers)
-        ev.post(tap: .cghidEventTap)
+        let modFlags = flags(for: modifiers)
+        queue.async { [source] in
+            guard let ev = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true) else { return }
+            ev.flags = modFlags
+            ev.post(tap: .cghidEventTap)
+        }
     }
 
     func keyUp(modifiers: [String], key: String) {
         guard let code = keyCode(for: key) else { return }
-        guard let ev = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) else { return }
-        ev.flags = flags(for: modifiers)
-        ev.post(tap: .cghidEventTap)
+        let modFlags = flags(for: modifiers)
+        queue.async { [source] in
+            guard let ev = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) else { return }
+            ev.flags = modFlags
+            ev.post(tap: .cghidEventTap)
+        }
     }
 }

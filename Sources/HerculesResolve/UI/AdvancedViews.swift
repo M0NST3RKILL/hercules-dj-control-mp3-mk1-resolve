@@ -10,8 +10,16 @@ struct AdvancedToolsView: View {
     }
 
     @ObservedObject var engine: ControllerEngine
+    let initialTab: SubTab
     let onOpenLearn: () -> Void
-    @State private var subTab: SubTab = .inspector
+    @State private var subTab: SubTab
+
+    init(engine: ControllerEngine, initialTab: SubTab = .inspector, onOpenLearn: @escaping () -> Void) {
+        self.engine = engine
+        self.initialTab = initialTab
+        self.onOpenLearn = onOpenLearn
+        _subTab = State(initialValue: initialTab)
+    }
 
     var body: some View {
         VStack(spacing: 12) {

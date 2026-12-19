@@ -2,49 +2,49 @@ import Combine
 import Foundation
 import HerculesResolveCore
 
-struct LearnedControl: Equatable {
+struct LearnedControl: Equatable, Sendable {
     let kind: ControlType
     let byte: Int
     let mask: Int
 }
 
-/// Central controller engine and reactive state model for SwiftUI.
-@MainActor
-final class ControllerEngine: ObservableObject {
-    // MARK: - Published UI State
-    @Published var config: AppConfig
-    @Published var isConnected = false
-    @Published var statusMessage = "Starting…"
-    @Published var activeLayer = ""
-    @Published var heldModifiers: [String] = []
-    @Published var pressedControls: Set<String> = []
-    @Published var faderPercents: [String: Int] = [:]
-    @Published var ledBytes: [UInt8] = [0, 0, 0]
-    @Published var rawPacket: [UInt8] = []
-    @Published var trackFirst = 1
-    @Published var trackLast = 2
-    @Published var totalTracks = 8
-    @Published var tracksDetected = false
-    @Published var outputEnabled = true
-    @Published var accessibilityGranted = true
-    @Published var isPlaying = false
-    @Published var logs: [String] = []
-    @Published var learnMode = false
-    @Published var lastLearned: LearnedControl?
-    @Published var ledTestOverride: [UInt8]? = nil
-    @Published var recoveredFromURL: URL?
+/// Real-time hardware engine that executes completely off `@MainActor` on a dedicated
+/// `.userInteractive` serial queue so HID -> MIDI / CGEvent latency is unaffected by SwiftUI rendering.
+private final class RealtimeEngine {
+    struct Callbacks {
+        var onConnection: (Bool, String) -> Void
+        var onLayer: (String) -> Void
+        var onModifiers: ([String]) -> Void
+        var onPressed: (Set<String>) -> Void
+        var onFaderPercent: (String, Int) -> Void
+        var onLeds: ([UInt8]) -> Void
+        var onRawPacket: ([UInt8]) -> Void
+        var onTracks: (Int, Int, Int, Bool) -> Void
+        var onPlaying: (Bool) -> Void
+        var onLearned: (LearnedControl?) -> Void
+        var onLog: (String) -> Void
+    }
 
-    let store: ProfileStore
+    let queue = DispatchQueue(label: "io.github.m0nst3rkill.hercules-resolve.rt", qos: .userInteractive)
     private let hid = HIDDeviceManager()
     private let midi = MIDIBridge()
     private let keys = KeySender()
     private let resolve = ResolveBridge()
+    private let cb: Callbacks
 
-    // Engine internal state
+    private var config: AppConfig
+    private var activeLayer: String
+    private var outputEnabled = true
+    private var learnMode = false
+    private var ledTestOverride: [UInt8]? = nil
+
     private var bankOffset = 0
     private var detectedTracks: Int?
+    private var isPlaying = false
+    private var heldModifiers: [String] = []
     private var soloState: [Int: Bool] = [:]
     private var buttonState: [String: Bool] = [:]
+    private var pressedSet: Set<String> = []
     private var stuckButtons: Set<String>?
     private var activeActions: [String: ActionConfig] = [:]
     private var encoderPrev: [String: Int] = [:]
@@ -55,252 +55,163 @@ final class ControllerEngine: ObservableObject {
     private var shuttleState: [String: (level: Int, acc: Int, last: TimeInterval, action: ActionConfig)] = [:]
     private var prevLedBytes: [UInt8]?
 
-    // Learn mode state
     private var learnBase: [UInt8]?
     private var learnAmbiguous: [Int: (vals: Set<UInt8>, last: TimeInterval, firstOld: UInt8, firstNew: UInt8)] = [:]
     private var learnAnalog: [Int: (count: Int, wrap: Bool, last: TimeInterval)] = [:]
     private var learnCooldown: [Int: TimeInterval] = [:]
 
-    // Timers
-    private var tickTimer: Timer?
+    private var timer: DispatchSourceTimer?
     private var lastRawEmit: TimeInterval = 0
     private var lastFaderEmit: [Int: TimeInterval] = [:]
 
     private static let mcuButtonBase: [String: Int] = ["rec": 0, "solo": 8, "mute": 16, "select": 24]
-    private static let logTimeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm:ss"
-        return f
-    }()
 
-    init() {
-        let defaultsURL = AppResources.url(forResource: "profiles.default", withExtension: "json")!
-        let loadedStore = try! ProfileStore(defaultsURL: defaultsURL)
-        self.store = loadedStore
-        self.config = loadedStore.config
-        self.recoveredFromURL = loadedStore.recoveredFrom
-        self.activeLayer = loadedStore.config.currentProfile.defaultLayer
-            ?? loadedStore.config.currentProfile.orderedLayerNames.first ?? ""
-
-        setupCallbacks()
-        refreshPermissions()
-        start()
+    init(config: AppConfig, initialLayer: String, callbacks: Callbacks) {
+        self.config = config
+        self.activeLayer = initialLayer
+        self.cb = callbacks
+        wireSubsystems()
     }
 
-    deinit {
-        hid.stop()
-        midi.stop()
-        resolve.stop()
-    }
-
-    // MARK: - Lifecycle
-
-    private func setupCallbacks() {
+    private func wireSubsystems() {
         hid.onConnectionChanged = { [weak self] ok, msg in
-            Task { @MainActor [weak self] in
+            self?.queue.async {
                 guard let self else { return }
-                self.isConnected = ok
-                self.statusMessage = msg
                 if ok {
                     self.encoderPrev.removeAll()
                     self.analogPrev.removeAll()
                     self.buttonState.removeAll()
-                    self.pressedControls.removeAll()
+                    self.pressedSet.removeAll()
                     self.stuckButtons = nil
                     self.prevLedBytes = nil
+                    self.cb.onPressed([])
                     self.updateLeds()
                 }
+                self.cb.onConnection(ok, msg)
             }
         }
         hid.onPacket = { [weak self] bytes in
-            Task { @MainActor [weak self] in
-                self?.processPacket(bytes)
-            }
+            self?.queue.async { self?.processPacket(bytes) }
         }
-        hid.onLog = { [weak self] msg in
-            Task { @MainActor [weak self] in self?.appendLog(msg) }
-        }
-        midi.onLog = { [weak self] msg in
-            Task { @MainActor [weak self] in self?.appendLog(msg) }
-        }
+        hid.onLog = { [weak self] msg in self?.cb.onLog(msg) }
+        midi.onLog = { [weak self] msg in self?.cb.onLog(msg) }
         midi.onFeedback = { [weak self] msg in
-            Task { @MainActor [weak self] in self?.handleMidiFeedback(msg) }
+            self?.queue.async { self?.handleMidiFeedback(msg) }
         }
-        resolve.onLog = { [weak self] msg in
-            Task { @MainActor [weak self] in self?.appendLog(msg) }
-        }
+        resolve.onLog = { [weak self] msg in self?.cb.onLog(msg) }
         resolve.onTracksDetected = { [weak self] count in
-            Task { @MainActor [weak self] in
+            self?.queue.async {
                 guard let self else { return }
                 if self.detectedTracks != count {
                     self.detectedTracks = count
-                    self.appendLog("Resolve timeline has \(count) audio tracks")
+                    self.cb.onLog("Resolve timeline has \(count) audio tracks")
                     self.emitTrackState()
                 }
             }
         }
         resolve.onPageChanged = { [weak self] page in
-            Task { @MainActor [weak self] in
+            self?.queue.async {
                 guard let self else { return }
                 let prof = self.config.currentProfile
                 if prof.autoLayerByPage == true,
                    let target = prof.pageLayers?[page],
                    prof.layers[target] != nil,
                    target != self.activeLayer {
-                    self.setLayer(target)
-                    self.appendLog("Resolve page: \(page) → layer \(target)")
+                    self.setLayerLocked(target)
+                    self.cb.onLog("Resolve page: \(page) → layer \(target)")
                 }
             }
         }
     }
 
     func start() {
-        midi.start(config: config.midi)
-        hid.start(config: config.device)
-        updateResolveProbe()
-        emitTrackState()
-        appendLog("Engine started · Profile '\(config.currentProfileName)' · Layer '\(activeLayer)'")
+        queue.async {
+            self.midi.start(config: self.config.midi)
+            self.hid.start(config: self.config.device)
+            self.updateResolveProbe()
+            self.emitTrackState()
+            self.cb.onLog("Engine started · Profile '\(self.config.currentProfileName)' · Layer '\(self.activeLayer)'")
 
-        tickTimer?.invalidate()
-        tickTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.periodicTick()
-            }
+            let t = DispatchSource.makeTimerSource(queue: self.queue)
+            t.schedule(deadline: .now() + .milliseconds(50), repeating: .milliseconds(50), leeway: .milliseconds(10))
+            t.setEventHandler { [weak self] in self?.periodicTick() }
+            t.resume()
+            self.timer = t
         }
     }
 
     func stop() {
-        tickTimer?.invalidate()
-        tickTimer = nil
-        releaseAllHeldKeys()
-        for (_, info) in touchedFaders {
-            midi.sendNoteOff(note: config.midi.faderTouchNoteBase + info.channel)
-        }
-        touchedFaders.removeAll()
-        hid.stop()
-        midi.stop()
-        resolve.stop()
-    }
-
-    // MARK: - Permissions & Logging
-
-    func refreshPermissions() {
-        accessibilityGranted = KeySender.accessibilityTrusted(prompt: false)
-    }
-
-    func requestAccessibility() {
-        _ = KeySender.accessibilityTrusted(prompt: true)
-        KeySender.openAccessibilitySettings()
-    }
-
-    func appendLog(_ msg: String) {
-        let line = "[\(Self.logTimeFormatter.string(from: Date()))] \(msg)"
-        logs.append(line)
-        if logs.count > 1000 {
-            logs.removeFirst(logs.count - 1000)
-        }
-        writeToLogFile(line)
-    }
-
-    func clearLogs() {
-        logs.removeAll()
-    }
-
-    static func logFileURL() -> URL {
-        ProfileStore.defaultDataDir().appendingPathComponent("hercules-resolve.log")
-    }
-
-    private func writeToLogFile(_ line: String) {
-        let url = Self.logFileURL()
-        let data = (line + "\n").data(using: .utf8)!
-        if FileManager.default.fileExists(atPath: url.path),
-           let fh = try? FileHandle(forWritingTo: url) {
-            fh.seekToEndOfFile()
-            try? fh.write(contentsOf: data)
-            try? fh.close()
-        } else {
-            try? data.write(to: url)
+        queue.sync {
+            timer?.cancel()
+            timer = nil
+            releaseAllHeldKeys()
+            for (_, info) in touchedFaders {
+                midi.sendNoteOff(note: config.midi.faderTouchNoteBase + info.channel)
+            }
+            touchedFaders.removeAll()
+            hid.stop()
+            midi.stop()
+            resolve.stop()
         }
     }
 
-    // MARK: - Config Mutations
-
-    func saveAndReload() {
-        store.config = config
-        do {
-            try store.save()
-        } catch {
-            appendLog("Save failed: \(error.localizedDescription)")
+    func updateConfig(_ newConfig: AppConfig, layer: String) {
+        queue.async {
+            self.config = newConfig
+            self.activeLayer = layer
+            self.updateResolveProbe()
+            self.emitTrackState()
+            self.prevLedBytes = nil
+            self.updateLeds()
         }
-        let prof = config.currentProfile
-        if prof.layers[activeLayer] == nil {
-            activeLayer = prof.defaultLayer ?? prof.orderedLayerNames.first ?? ""
-        }
-        updateResolveProbe()
-        emitTrackState()
-        prevLedBytes = nil
-        updateLeds()
-    }
-
-    func setActiveProfile(_ name: String) {
-        guard config.profiles[name] != nil, name != config.activeProfile else { return }
-        config.activeProfile = name
-        let prof = config.currentProfile
-        activeLayer = prof.defaultLayer ?? prof.orderedLayerNames.first ?? ""
-        saveAndReload()
     }
 
     func setLayer(_ name: String) {
+        queue.async { self.setLayerLocked(name) }
+    }
+
+    private func setLayerLocked(_ name: String) {
         guard config.currentProfile.layers[name] != nil, name != activeLayer else { return }
         activeLayer = name
-        appendLog("Layer: \(name)")
+        cb.onLayer(name)
+        cb.onLog("Layer: \(name)")
         updateLeds()
     }
 
     func setPlaying(_ playing: Bool) {
-        isPlaying = playing
-        appendLog("Play state set to \(playing ? "playing" : "stopped")")
-        updateLeds()
+        queue.async {
+            self.isPlaying = playing
+            self.cb.onPlaying(playing)
+            self.cb.onLog("Play state set to \(playing ? "playing" : "stopped")")
+            self.updateLeds()
+        }
     }
 
     func setOutputEnabled(_ enabled: Bool) {
-        outputEnabled = enabled
-        appendLog("Output to Resolve: \(enabled ? "ON" : "PAUSED")")
-        if !enabled {
-            releaseAllHeldKeys()
+        queue.async {
+            self.outputEnabled = enabled
+            self.cb.onLog("Output to Resolve: \(enabled ? "ON" : "PAUSED")")
+            if !enabled { self.releaseAllHeldKeys() }
         }
     }
 
     func setLearnMode(_ on: Bool) {
-        learnMode = on
-        learnBase = nil
-        learnAmbiguous.removeAll()
-        learnAnalog.removeAll()
-        learnCooldown.removeAll()
-        if on { lastLearned = nil }
-        appendLog("Learn mode \(on ? "ON (actions suspended)" : "OFF")")
+        queue.async {
+            self.learnMode = on
+            self.learnBase = nil
+            self.learnAmbiguous.removeAll()
+            self.learnAnalog.removeAll()
+            self.learnCooldown.removeAll()
+            if on { self.cb.onLearned(nil) }
+            self.cb.onLog("Learn mode \(on ? "ON (actions suspended)" : "OFF")")
+        }
     }
 
-    func restoreDefaults() throws {
-        try store.restoreDefaults()
-        config = store.config
-        activeLayer = config.currentProfile.defaultLayer ?? config.currentProfile.orderedLayerNames.first ?? ""
-        saveAndReload()
-        appendLog("Restored default mappings")
-    }
-
-    func importConfig(from url: URL) throws {
-        try store.importFrom(url)
-        config = store.config
-        activeLayer = config.currentProfile.defaultLayer ?? config.currentProfile.orderedLayerNames.first ?? ""
-        saveAndReload()
-        appendLog("Imported configuration from \(url.lastPathComponent)")
-    }
-
-    func exportConfig(to url: URL) throws {
-        store.config = config
-        try store.exportTo(url)
-        appendLog("Exported configuration to \(url.lastPathComponent)")
+    func setLedTestOverride(_ bytes: [UInt8]?) {
+        queue.async {
+            self.ledTestOverride = bytes
+            self.updateLeds()
+        }
     }
 
     private func updateResolveProbe() {
@@ -323,27 +234,26 @@ final class ControllerEngine: ObservableObject {
     }
 
     private func emitTrackState() {
-        if bankOffset > maxBankOffset {
-            bankOffset = maxBankOffset
-        }
+        if bankOffset > maxBankOffset { bankOffset = maxBankOffset }
         let total = effectiveTotalChannels
-        trackFirst = bankOffset + 1
-        trackLast = min(bankOffset + config.midi.bankSize, total)
-        totalTracks = total
-        tracksDetected = config.midi.autoDetectTracks && (detectedTracks != nil)
+        let first = bankOffset + 1
+        let last = min(bankOffset + config.midi.bankSize, total)
+        cb.onTracks(first, last, total, config.midi.autoDetectTracks && (detectedTracks != nil))
     }
 
     private func cycleBank(direction: Int) {
         let step = direction * max(1, config.midi.bankSize)
         let next = min(max(bankOffset + step, 0), maxBankOffset)
         if next == bankOffset {
-            appendLog("Already at the \(direction > 0 ? "last" : "first") track bank")
+            cb.onLog("Already at the \(direction > 0 ? "last" : "first") track bank")
             return
         }
         bankOffset = next
         emitTrackState()
-        let desc = trackLast > trackFirst ? "A\(trackFirst) & A\(trackLast)" : "A\(trackFirst)"
-        appendLog("Active Tracks: \(desc) of \(totalTracks)")
+        let first = bankOffset + 1
+        let last = min(bankOffset + config.midi.bankSize, effectiveTotalChannels)
+        let desc = last > first ? "A\(first) & A\(last)" : "A\(first)"
+        cb.onLog("Active Tracks: \(desc) of \(effectiveTotalChannels)")
     }
 
     // MARK: - Packet Processing
@@ -356,15 +266,14 @@ final class ControllerEngine: ObservableObject {
         }
 
         if now - lastRawEmit > 0.033 {
-            rawPacket = raw
             lastRawEmit = now
+            cb.onRawPacket(raw)
         }
 
         if learnMode {
             feedLearn(pkt: pkt, now: now)
         }
 
-        // Guard buttons that idle high at connect
         if stuckButtons == nil {
             var stuck = Set<String>()
             for (cid, c) in config.controls where c.type == .button {
@@ -374,11 +283,11 @@ final class ControllerEngine: ObservableObject {
             }
             stuckButtons = stuck
             if !stuck.isEmpty {
-                appendLog("Ignoring controls held at connect: \(stuck.sorted().joined(separator: ", "))")
+                cb.onLog("Ignoring controls held at connect: \(stuck.sorted().joined(separator: ", "))")
             }
         }
 
-        // Buttons
+        var pressedChanged = false
         for (cid, c) in config.controls where c.type == .button {
             guard c.byte < pkt.count else { continue }
             let pressed = (Int(pkt[c.byte]) & c.maskInt) != 0
@@ -388,14 +297,17 @@ final class ControllerEngine: ObservableObject {
             }
             if pressed != (buttonState[cid] ?? false) {
                 buttonState[cid] = pressed
-                if pressed { pressedControls.insert(cid) } else { pressedControls.remove(cid) }
+                if pressed { pressedSet.insert(cid) } else { pressedSet.remove(cid) }
+                pressedChanged = true
                 if !learnMode {
                     handleButton(cid: cid, pressed: pressed)
                 }
             }
         }
+        if pressedChanged {
+            cb.onPressed(pressedSet)
+        }
 
-        // Encoders
         for (cid, c) in config.controls where c.type == .encoder {
             guard c.byte < pkt.count else { continue }
             let val = Int(pkt[c.byte])
@@ -409,7 +321,6 @@ final class ControllerEngine: ObservableObject {
             }
         }
 
-        // Faders / Knobs
         for (cid, c) in config.controls where c.type == .fader {
             guard c.byte < pkt.count else { continue }
             let val = Int(pkt[c.byte]) & c.maskInt
@@ -443,8 +354,8 @@ final class ControllerEngine: ObservableObject {
         switch a.type {
         case "key":
             let ps = a.string("play_state")
-            if ps == "toggle" { isPlaying.toggle() }
-            else if ps == "stop" { isPlaying = false }
+            if ps == "toggle" { isPlaying.toggle(); cb.onPlaying(isPlaying) }
+            else if ps == "stop" { isPlaying = false; cb.onPlaying(false) }
             let k = a.string("key")
             if outputEnabled && !k.isEmpty {
                 let mods = a.stringArray("modifiers")
@@ -455,7 +366,7 @@ final class ControllerEngine: ObservableObject {
                 }
             }
             let logText = a.string("log")
-            if !logText.isEmpty { appendLog("Action: \(logText)") }
+            if !logText.isEmpty { cb.onLog("Action: \(logText)") }
 
         case "mcu_button":
             let kind = a.string("kind", default: "mute")
@@ -465,7 +376,7 @@ final class ControllerEngine: ObservableObject {
             if kind == "solo" { soloState[ch] = !(soloState[ch] ?? false) }
             if outputEnabled { midi.sendNoteOn(note: note) }
             let logText = a.string("log")
-            if !logText.isEmpty { appendLog("Action: \(logText)") }
+            if !logText.isEmpty { cb.onLog("Action: \(logText)") }
 
         case "mcu_note":
             if outputEnabled { midi.sendNoteOn(note: a.int("note")) }
@@ -477,16 +388,17 @@ final class ControllerEngine: ObservableObject {
             let names = config.currentProfile.orderedLayerNames
             let mode = a.string("mode", default: "next")
             if mode == "set" {
-                setLayer(a.string("name"))
+                setLayerLocked(a.string("name"))
             } else if let idx = names.firstIndex(of: activeLayer), !names.isEmpty {
                 let nextIdx = (idx + (mode == "next" ? 1 : -1) + names.count) % names.count
-                setLayer(names[nextIdx])
+                setLayerLocked(names[nextIdx])
             }
 
         case "modifier":
             let name = a.string("name")
             if !name.isEmpty && !heldModifiers.contains(name) {
                 heldModifiers.append(name)
+                cb.onModifiers(heldModifiers)
             }
 
         default:
@@ -509,6 +421,7 @@ final class ControllerEngine: ObservableObject {
         case "modifier":
             let name = a.string("name")
             heldModifiers.removeAll { $0 == name }
+            cb.onModifiers(heldModifiers)
         default:
             break
         }
@@ -591,6 +504,7 @@ final class ControllerEngine: ObservableObject {
         }
         if count > 0 && isPlaying && a.bool("pauses_play", default: true) {
             isPlaying = false
+            cb.onPlaying(false)
         }
     }
 
@@ -613,6 +527,7 @@ final class ControllerEngine: ObservableObject {
         shuttleState[cid] = st
         guard next != old else { return }
         isPlaying = next != 0
+        cb.onPlaying(isPlaying)
         guard outputEnabled else { return }
 
         let fwd = a.string("forward", default: "l")
@@ -649,7 +564,7 @@ final class ControllerEngine: ObservableObject {
             midi.sendPitchWheel(channel: ch, value14: v14)
             if now - (lastFaderEmit[slot] ?? 0) > 0.08 {
                 lastFaderEmit[slot] = now
-                faderPercents[cid] = Int((Double(value) / 255.0) * 100.0)
+                cb.onFaderPercent(cid, Int((Double(value) / 255.0) * 100.0))
             }
 
         case "fader_steps":
@@ -713,14 +628,15 @@ final class ControllerEngine: ObservableObject {
             else if on { nextPlaying = false }
             if nextPlaying != isPlaying {
                 isPlaying = nextPlaying
-                appendLog("Resolve feedback: \(nextPlaying ? "playing" : "stopped")")
+                cb.onPlaying(nextPlaying)
+                cb.onLog("Resolve feedback: \(nextPlaying ? "playing" : "stopped")")
                 updateLeds()
             }
         } else if msg.source == .virtual && (8...15).contains(note) {
             let strip = note - 8
             if (soloState[strip] ?? false) != on {
                 soloState[strip] = on
-                appendLog("Resolve feedback: strip \(strip + 1) solo \(on ? "on" : "off")")
+                cb.onLog("Resolve feedback: strip \(strip + 1) solo \(on ? "on" : "off")")
                 updateLeds()
             }
         }
@@ -729,14 +645,12 @@ final class ControllerEngine: ObservableObject {
     private func periodicTick() {
         let now = ProcessInfo.processInfo.systemUptime
 
-        // Release MCU fader touch
         let releaseS = Double(config.midi.faderReleaseMs) / 1000.0
         for (slot, info) in touchedFaders where now - info.lastTime > releaseS {
             midi.sendNoteOff(note: config.midi.faderTouchNoteBase + info.channel)
             touchedFaders.removeValue(forKey: slot)
         }
 
-        // Stop idle shuttles
         for (cid, var st) in shuttleState where st.level != 0 {
             let idleS = Double(st.action.int("idle_ms", default: 350)) / 1000.0
             if now - st.last > idleS {
@@ -744,24 +658,23 @@ final class ControllerEngine: ObservableObject {
                 st.acc = 0
                 shuttleState[cid] = st
                 isPlaying = false
+                cb.onPlaying(false)
                 if outputEnabled {
                     keys.tap(modifiers: [], key: st.action.string("stop", default: "k"))
                 }
             }
         }
 
-        // Flush learn ambiguous bytes
         if learnMode {
             flushLearn(now: now)
         }
 
-        // Update blinking LEDs
         updateLeds()
     }
 
     // MARK: - LEDs
 
-    func updateLeds() {
+    private func updateLeds() {
         let target: [UInt8]
         if let test = ledTestOverride, test.count == 3 {
             target = test
@@ -791,8 +704,8 @@ final class ControllerEngine: ObservableObject {
 
         if target != prevLedBytes {
             prevLedBytes = target
-            ledBytes = target
             hid.sendLeds(target)
+            cb.onLeds(target)
         }
     }
 
@@ -826,7 +739,7 @@ final class ControllerEngine: ObservableObject {
             } else if i >= btnLo && i <= btnHi {
                 let rise = Int(new & ~old)
                 for bit in 0..<8 where (rise & (1 << bit)) != 0 {
-                    lastLearned = LearnedControl(kind: .button, byte: i, mask: 1 << bit)
+                    cb.onLearned(LearnedControl(kind: .button, byte: i, mask: 1 << bit))
                     return
                 }
             } else if i >= anLo && i <= anHi {
@@ -836,7 +749,7 @@ final class ControllerEngine: ObservableObject {
                 if abs(Int(new) - Int(old)) > 100 { st.wrap = true }
                 if st.count >= lc.minChanges {
                     let kind: ControlType = (st.wrap || knownEncBytes.contains(i)) ? .encoder : .fader
-                    lastLearned = LearnedControl(kind: kind, byte: i, mask: 0xFF)
+                    cb.onLearned(LearnedControl(kind: kind, byte: i, mask: 0xFF))
                     learnAnalog.removeValue(forKey: i)
                     learnCooldown[i] = now + 1.0
                     return
@@ -851,9 +764,9 @@ final class ControllerEngine: ObservableObject {
         for (i, st) in learnAmbiguous where now - st.last >= 0.3 {
             let rise = Int(st.firstNew & ~st.firstOld)
             if st.vals.count <= 2 && rise != 0 && rise.nonzeroBitCount == 1 {
-                lastLearned = LearnedControl(kind: .button, byte: i, mask: rise)
+                cb.onLearned(LearnedControl(kind: .button, byte: i, mask: rise))
             } else if st.vals.count > 2 {
-                lastLearned = LearnedControl(kind: .fader, byte: i, mask: 0xFF)
+                cb.onLearned(LearnedControl(kind: .fader, byte: i, mask: 0xFF))
                 learnCooldown[i] = now + 1.0
             }
             learnAmbiguous.removeValue(forKey: i)
@@ -861,5 +774,216 @@ final class ControllerEngine: ObservableObject {
         for (i, st) in learnAnalog where now - st.last > 1.0 {
             learnAnalog.removeValue(forKey: i)
         }
+    }
+}
+
+/// `@MainActor` reactive facade for SwiftUI. All hardware I/O & action execution runs off-main in `RealtimeEngine`.
+@MainActor
+final class ControllerEngine: ObservableObject {
+    @Published var config: AppConfig
+    @Published var isConnected = false
+    @Published var statusMessage = "Starting…"
+    @Published var activeLayer = ""
+    @Published var heldModifiers: [String] = []
+    @Published var pressedControls: Set<String> = []
+    @Published var faderPercents: [String: Int] = [:]
+    @Published var ledBytes: [UInt8] = [0, 0, 0]
+    @Published var rawPacket: [UInt8] = []
+    @Published var trackFirst = 1
+    @Published var trackLast = 2
+    @Published var totalTracks = 8
+    @Published var tracksDetected = false
+    @Published var outputEnabled = true
+    @Published var accessibilityGranted = true
+    @Published var isPlaying = false
+    @Published var logs: [String] = []
+    @Published var learnMode = false
+    @Published var lastLearned: LearnedControl?
+    @Published var ledTestOverride: [UInt8]? = nil
+    @Published var recoveredFromURL: URL?
+
+    let store: ProfileStore
+    private var rt: RealtimeEngine!
+
+    private static let logTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+
+    init() {
+        let defaultsURL = AppResources.url(forResource: "profiles.default", withExtension: "json")!
+        let loadedStore = try! ProfileStore(defaultsURL: defaultsURL)
+        self.store = loadedStore
+        self.config = loadedStore.config
+        self.recoveredFromURL = loadedStore.recoveredFrom
+        let initialLayer = loadedStore.config.currentProfile.defaultLayer
+            ?? loadedStore.config.currentProfile.orderedLayerNames.first ?? ""
+        self.activeLayer = initialLayer
+
+        let callbacks = RealtimeEngine.Callbacks(
+            onConnection: { [weak self] ok, msg in
+                Task { @MainActor [weak self] in
+                    self?.isConnected = ok
+                    self?.statusMessage = msg
+                }
+            },
+            onLayer: { [weak self] name in
+                Task { @MainActor [weak self] in self?.activeLayer = name }
+            },
+            onModifiers: { [weak self] mods in
+                Task { @MainActor [weak self] in self?.heldModifiers = mods }
+            },
+            onPressed: { [weak self] set in
+                Task { @MainActor [weak self] in self?.pressedControls = set }
+            },
+            onFaderPercent: { [weak self] cid, pct in
+                Task { @MainActor [weak self] in self?.faderPercents[cid] = pct }
+            },
+            onLeds: { [weak self] bytes in
+                Task { @MainActor [weak self] in self?.ledBytes = bytes }
+            },
+            onRawPacket: { [weak self] pkt in
+                Task { @MainActor [weak self] in self?.rawPacket = pkt }
+            },
+            onTracks: { [weak self] first, last, total, detected in
+                Task { @MainActor [weak self] in
+                    self?.trackFirst = first
+                    self?.trackLast = last
+                    self?.totalTracks = total
+                    self?.tracksDetected = detected
+                }
+            },
+            onPlaying: { [weak self] playing in
+                Task { @MainActor [weak self] in self?.isPlaying = playing }
+            },
+            onLearned: { [weak self] learned in
+                Task { @MainActor [weak self] in self?.lastLearned = learned }
+            },
+            onLog: { [weak self] msg in
+                Task { @MainActor [weak self] in self?.appendLog(msg) }
+            }
+        )
+
+        self.rt = RealtimeEngine(config: loadedStore.config, initialLayer: initialLayer, callbacks: callbacks)
+        refreshPermissions()
+        rt.start()
+    }
+
+    func stop() {
+        rt.stop()
+    }
+
+    // MARK: - Permissions & Logging
+
+    func refreshPermissions() {
+        accessibilityGranted = KeySender.accessibilityTrusted(prompt: false)
+    }
+
+    func requestAccessibility() {
+        _ = KeySender.accessibilityTrusted(prompt: true)
+        KeySender.openAccessibilitySettings()
+    }
+
+    func appendLog(_ msg: String) {
+        let line = "[\(Self.logTimeFormatter.string(from: Date()))] \(msg)"
+        logs.append(line)
+        if logs.count > 1000 {
+            logs.removeFirst(logs.count - 1000)
+        }
+        writeToLogFile(line)
+    }
+
+    func clearLogs() {
+        logs.removeAll()
+    }
+
+    static func logFileURL() -> URL {
+        ProfileStore.defaultDataDir().appendingPathComponent("hercules-resolve.log")
+    }
+
+    private func writeToLogFile(_ line: String) {
+        let url = Self.logFileURL()
+        let data = (line + "\n").data(using: .utf8)!
+        if FileManager.default.fileExists(atPath: url.path),
+           let fh = try? FileHandle(forWritingTo: url) {
+            fh.seekToEndOfFile()
+            try? fh.write(contentsOf: data)
+            try? fh.close()
+        } else {
+            try? data.write(to: url)
+        }
+    }
+
+    // MARK: - Config & Control Actions
+
+    func saveAndReload() {
+        store.config = config
+        do {
+            try store.save()
+        } catch {
+            appendLog("Save failed: \(error.localizedDescription)")
+        }
+        let prof = config.currentProfile
+        if prof.layers[activeLayer] == nil {
+            activeLayer = prof.defaultLayer ?? prof.orderedLayerNames.first ?? ""
+        }
+        rt.updateConfig(config, layer: activeLayer)
+    }
+
+    func setActiveProfile(_ name: String) {
+        guard config.profiles[name] != nil, name != config.activeProfile else { return }
+        config.activeProfile = name
+        let prof = config.currentProfile
+        activeLayer = prof.defaultLayer ?? prof.orderedLayerNames.first ?? ""
+        saveAndReload()
+    }
+
+    func setLayer(_ name: String) {
+        guard config.currentProfile.layers[name] != nil else { return }
+        activeLayer = name
+        rt.setLayer(name)
+    }
+
+    func setPlaying(_ playing: Bool) {
+        isPlaying = playing
+        rt.setPlaying(playing)
+    }
+
+    func setOutputEnabled(_ enabled: Bool) {
+        outputEnabled = enabled
+        rt.setOutputEnabled(enabled)
+    }
+
+    func setLearnMode(_ on: Bool) {
+        learnMode = on
+        if on { lastLearned = nil }
+        rt.setLearnMode(on)
+    }
+
+    func updateLeds() {
+        rt.setLedTestOverride(ledTestOverride)
+    }
+
+    func restoreDefaults() throws {
+        try store.restoreDefaults()
+        config = store.config
+        activeLayer = config.currentProfile.defaultLayer ?? config.currentProfile.orderedLayerNames.first ?? ""
+        saveAndReload()
+        appendLog("Restored default mappings")
+    }
+
+    func importConfig(from url: URL) throws {
+        try store.importFrom(url)
+        config = store.config
+        activeLayer = config.currentProfile.defaultLayer ?? config.currentProfile.orderedLayerNames.first ?? ""
+        saveAndReload()
+        appendLog("Imported configuration from \(url.lastPathComponent)")
+    }
+
+    func exportConfig(to url: URL) throws {
+        store.config = config
+        try store.exportTo(url)
+        appendLog("Exported configuration to \(url.lastPathComponent)")
     }
 }
