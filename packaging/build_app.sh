@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="Hercules Resolve"
 DIST="$ROOT/dist"
 APP="$DIST/${APP_NAME}.app"
-VERSION="2.0.0"
+VERSION="2.0.1"
 
 MAKE_DMG=0
 INSTALL=0

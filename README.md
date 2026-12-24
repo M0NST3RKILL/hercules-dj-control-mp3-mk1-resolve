@@ -61,7 +61,7 @@ A lightweight, native Universal (`arm64` + `x86_64`) **Swift / SwiftUI** macOS a
 
 ### Option 1: Download the DMG (Recommended)
 
-Download `Hercules-Resolve-2.0.0-macOS-Universal.dmg` from [GitHub Releases](https://github.com/M0NST3RKILL/hercules-dj-control-mp3-mk1-resolve/releases), drag **Hercules Resolve.app** into `/Applications`, and open it.
+Download `Hercules-Resolve-2.0.1-macOS-Universal.dmg` from [GitHub Releases](https://github.com/M0NST3RKILL/hercules-dj-control-mp3-mk1-resolve/releases), drag **Hercules Resolve.app** into `/Applications`, and open it.
 
 ### Option 2: Build from Source
 

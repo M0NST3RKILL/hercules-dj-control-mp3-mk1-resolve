@@ -2,7 +2,7 @@
 
 All notable changes to Hercules Resolve are documented here.
 
-## [Unreleased]
+## [2.0.1] - 2026-12-25
 
 ### Changed
 - **New app icon**: a snow-capped peak inside a jog wheel, above the crossfader, in the same style as KuMicSync and FujiKuCineMon. Source in `design/icon.svg`; `swift design/make_icon.swift` rebuilds the icon files.

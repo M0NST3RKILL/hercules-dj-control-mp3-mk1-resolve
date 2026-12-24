@@ -10,7 +10,7 @@ struct HerculesResolveApp: App {
     @State private var activeSection: MainSection = .controller
     @State private var showLearnSheet = false
 
-    static let appVersion = "2.0.0"
+    static let appVersion = "2.0.1"
     static let projectURL = URL(string: "https://github.com/M0NST3RKILL/hercules-dj-control-mp3-mk1-resolve")!
 
     var body: some Scene {
